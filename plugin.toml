@@ -37,6 +37,22 @@ takes_data  = true
 user_mode   = "puid-env"
 env         = { SUBLARR_API_KEY = { secret = "api-key" }, SUBLARR_MEDIA_PATH = "/data" }
 
+[[service]]
+id          = "sublarr-adapter"
+name        = "Sublarr adapter"
+image       = "ghcr.io/lemonfiber-plugins/sublarr"
+digest      = "sha256:601f1c2ff7ad4d31f3c9600bcf653a573af47384a7c5b8d4569f80f5c486b00a"
+tag         = "main-e0c4dde857dc"
+criticality = "core"
+reaches     = ""
+asks_for    = "Nothing beyond this machine. It answers lemonfiber's subtitles.fetch contract by calling Sublarr, beside it, with the key lemonfiber minted for it."
+config_path = "/config"
+listens     = 8080
+speaks      = ["subtitles.fetch@1.2"]
+fronts      = "sublarr"
+provides    = ["subtitles.fetch"]
+upstream    = { api_key = { secret = "api-key" } }
+
 [[secret]]
 id     = "api-key"
 of     = "sublarr"
