@@ -18,7 +18,11 @@ impl Holding for Unheld {
     }
 }
 
-const SONARR: &str = r#"[{"name":"Default","url":"http://sonarr:8989","api_key":"0123456789abcdef0123456789abcdef","path_mapping":""}]"#;
+fn sonarr() -> String {
+    format!(
+        r#"[{{"name":"Default","url":"http://sonarr:8989","api_key":"{KEY}","path_mapping":""}}]"#
+    )
+}
 
 fn watched() -> Watched {
     Watched {
@@ -49,7 +53,7 @@ async fn every_call_presents_the_key_and_a_body_is_sent_as_json() {
             json(r#"{"wanted_scan_interval_hours":3}"#),
         ),
         (Method::Put, "/api/v1/config", json("{}")),
-        (Method::Get, "/api/v1/sonarr/instances", json(SONARR)),
+        (Method::Get, "/api/v1/sonarr/instances", json(&sonarr())),
         (Method::Post, "/api/v1/wanted/refresh", status(202)),
     ]);
     assert!(sublarr.watch(&watched()).await.is_ok());
@@ -89,7 +93,7 @@ fn a_client_is_paced_as_a_fetch_is_given_time_unless_asked_otherwise() {
 
 #[tokio::test]
 async fn watching_reads_the_first_curator_sublarr_asks_for_each_kind() {
-    let (sublarr, http) = answering(vec![(Method::Get, "/instances", json(SONARR))]);
+    let (sublarr, http) = answering(vec![(Method::Get, "/instances", json(&sonarr()))]);
     assert_eq!(
         sublarr.watching(Kind::Tv).await.ok(),
         Some(Watching {
@@ -162,7 +166,7 @@ async fn watching_a_curator_points_sublarr_at_it_for_everything_turns_scanning_o
             json(r#"{"wanted_scan_interval_hours":0}"#),
         ),
         (Method::Put, "/api/v1/config", json(r#"{"status":"saved"}"#)),
-        (Method::Get, "/api/v1/sonarr/instances", json(SONARR)),
+        (Method::Get, "/api/v1/sonarr/instances", json(&sonarr())),
         (Method::Post, "/api/v1/wanted/refresh", status(202)),
     ]);
     assert!(sublarr.watch(&watched()).await.is_ok());
@@ -200,7 +204,9 @@ async fn a_scan_interval_the_operator_chose_is_left_and_a_running_scan_is_one_as
         (
             Method::Get,
             "/api/v1/radarr/instances",
-            json(r#"[{"url":"http://[::1]:7878","api_key":"0123456789abcdef0123456789abcdef"}]"#),
+            json(&format!(
+                r#"[{{"url":"http://[::1]:7878","api_key":"{KEY}"}}]"#
+            )),
         ),
         (Method::Post, "/api/v1/wanted/refresh", status(409)),
     ]);
@@ -231,7 +237,11 @@ async fn a_write_that_went_unanswered_is_read_back_and_one_refused_is_not() {
             Answer::reply(200, "{}"),
         ),
         (Some(Method::Put), "/api/v1/config", Answer::Silent),
-        (Some(Method::Get), "/instances", Answer::reply(200, SONARR)),
+        (
+            Some(Method::Get),
+            "/instances",
+            Answer::reply(200, sonarr()),
+        ),
         (Some(Method::Post), "/refresh", Answer::reply(202, "")),
     ]);
     assert!(sublarr_in(&http, AT_ONCE).watch(&watched()).await.is_ok());
@@ -253,14 +263,14 @@ async fn a_write_that_went_unanswered_is_read_back_and_one_refused_is_not() {
 #[tokio::test]
 async fn a_curator_sublarr_does_not_ask_first_after_the_write_is_refused() {
     for held in [
-        "[]",
-        r#"[{"url":"http://elsewhere:1","api_key":"0123456789abcdef0123456789abcdef"}]"#,
-        r#"[{"url":"http://sonarr:8989","api_key":"another"}]"#,
+        "[]".to_owned(),
+        format!(r#"[{{"url":"http://elsewhere:1","api_key":"{KEY}"}}]"#),
+        r#"[{"url":"http://sonarr:8989","api_key":"another"}]"#.to_owned(),
     ] {
         let (sublarr, http) = answering(vec![
             (Method::Get, "/api/v1/config", json("{}")),
             (Method::Put, "/api/v1/config", json("{}")),
-            (Method::Get, "/instances", json(held)),
+            (Method::Get, "/instances", json(&held)),
         ]);
         assert_eq!(
             refusal(sublarr.watch(&watched()).await),
@@ -275,7 +285,7 @@ async fn a_scan_sublarr_refuses_is_its_refusal() {
     let (sublarr, _) = answering(vec![
         (Method::Get, "/api/v1/config", json("{}")),
         (Method::Put, "/api/v1/config", json("{}")),
-        (Method::Get, "/instances", json(SONARR)),
+        (Method::Get, "/instances", json(&sonarr())),
         (Method::Post, "/refresh", status(401)),
     ]);
     assert!(matches!(

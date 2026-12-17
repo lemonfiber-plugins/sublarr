@@ -420,7 +420,9 @@ async fn a_title_sublarr_does_not_hold_is_neither_fetched_placed_nor_flagged() {
     assert_eq!(refusal(sublarr.fetch(film()).await), not_held);
     assert_eq!(refusal(sublarr.placed(film()).await), not_held);
     assert_eq!(refusal(sublarr.flag(&flagged("/x.en.srt")).await), not_held);
-    assert!(sublarr.forget(film()).await.is_ok());
+    let forgot = sublarr.forget(film()).await;
+    assert!(forgot.is_ok());
+    assert_eq!(refusal(forgot), None);
     assert!(!http.asked_for("/api/v1/wanted"));
 }
 
