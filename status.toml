@@ -1,0 +1,18 @@
+# What this repository implements, one row per requirement (OPS-R74).
+#
+# `done` means the requirement is met in full by what is here, `partial` that this
+# repository holds its part and the rest lives elsewhere, `open` that nothing here
+# meets it yet. The release gate and the no-stubs gate read this file; a pull
+# request that changes whether a requirement is met changes its row.
+#
+# The contract `subtitles.fetch@1` is the core's (ARCH-R482, ARCH-R483, ARCH-R489,
+# ARCH-R494); this adapter fills it in front of Sublarr, the substitute that proves it
+# (F14-R31).
+
+requirement = [
+  { id = "ARCH-R482", state = "partial" },
+  { id = "ARCH-R483", state = "partial" },
+  { id = "ARCH-R489", state = "partial" },
+  { id = "ARCH-R494", state = "partial" },
+  { id = "F14-R31", state = "partial" },
+]
