@@ -1,0 +1,88 @@
+{
+  "recorded_from": "ghcr.io/abrechen2/sublarr@sha256:8fcb5b8cb3c5c854ec860740a1f8524ff8270f6be5312d7357be2ac6406c907b",
+  "note": "Every provider a fresh Sublarr offers, each saying whether it needs an account, costs money, and whether it works or why it is refused.",
+  "request": {"method": "POST", "path": "/lemonfiber/subtitles.fetch/v1/providers", "accept": "application/json"},
+  "response": {
+    "status": 200,
+    "headers": {"content-type": "application/json"},
+    "json": [
+      {"account": false, "name": "animetosho", "paid": false, "state": "working"},
+      {
+        "account": true,
+        "name": "jimaku",
+        "paid": false,
+        "state": {
+          "refused": {"why": "No credentials stored (jimaku_api_key)"}
+        }
+      },
+      {
+        "account": true,
+        "name": "opensubtitles",
+        "paid": false,
+        "state": {
+          "refused": {"why": "No credentials stored (opensubtitles_api_key)"}
+        }
+      },
+      {
+        "account": true,
+        "name": "subdl",
+        "paid": false,
+        "state": {
+          "refused": {"why": "No credentials stored (subdl_api_key)"}
+        }
+      },
+      {"account": true, "name": "subsdump", "paid": false, "state": "working"},
+      {
+        "account": true,
+        "name": "customapi",
+        "paid": false,
+        "state": {
+          "refused": {"why": "No credentials stored (customapi_base_url)"}
+        }
+      },
+      {"account": false, "name": "gestdown", "paid": false, "state": "working"},
+      {"account": false, "name": "podnapisi", "paid": false, "state": "working"},
+      {"account": false, "name": "kitsunekko", "paid": false, "state": "working"},
+      {"account": false, "name": "napisy24", "paid": false, "state": "working"},
+      {"account": false, "name": "titrari", "paid": false, "state": "working"},
+      {
+        "account": true,
+        "name": "legendasdivx",
+        "paid": false,
+        "state": {
+          "refused": {"why": "No credentials stored (legendasdivx_username, legendasdivx_password)"}
+        }
+      },
+      {"account": false, "name": "addic7ed", "paid": false, "state": "working"},
+      {"account": false, "name": "tvsubtitles", "paid": false, "state": "working"},
+      {
+        "account": true,
+        "name": "turkcealtyazi",
+        "paid": false,
+        "state": {
+          "refused": {"why": "No credentials stored (turkcealtyazi_username, turkcealtyazi_password)"}
+        }
+      },
+      {"account": true, "name": "subsource", "paid": false, "state": "working"},
+      {"account": false, "name": "subf2m", "paid": false, "state": "working"},
+      {"account": false, "name": "yifysubtitles", "paid": false, "state": "working"},
+      {"account": false, "name": "zimuku", "paid": false, "state": "working"},
+      {"account": true, "name": "betaseries", "paid": false, "state": "working"},
+      {
+        "account": true,
+        "name": "titlovi",
+        "paid": false,
+        "state": {
+          "refused": {"why": "No credentials stored (titlovi_username, titlovi_password)"}
+        }
+      },
+      {"account": false, "name": "embedded", "paid": false, "state": "working"},
+      {"account": true, "name": "opensubtitles_subliminal", "paid": false, "state": "working"},
+      {"account": true, "name": "addic7ed_subliminal", "paid": false, "state": "working"},
+      {"account": false, "name": "gestdown_subliminal", "paid": false, "state": "working"},
+      {"account": false, "name": "napiprojekt_subliminal", "paid": false, "state": "working"},
+      {"account": true, "name": "opensubtitlescom_subliminal", "paid": false, "state": "working"},
+      {"account": false, "name": "podnapisi_subliminal", "paid": false, "state": "working"}
+    ]
+  }
+}
