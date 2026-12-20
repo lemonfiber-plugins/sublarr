@@ -4,11 +4,11 @@
 use lemonfiber_adapter_kit::endpoint::form_encoded;
 use lemonfiber_ports::http::Method;
 use lemonfiber_ports::media::Kind;
-use lemonfiber_ports::service::{EpisodeNumbers, Failure, SubtitledItem};
+use lemonfiber_ports::service::{CuratorId, EpisodeNumbers, Failure, SubtitledItem};
 use serde::Deserialize;
 use serde_json::json;
 
-use super::library::{episode_numbers, iso, Filed};
+use super::library::{episode_numbers, iso, Filed, Keyed};
 use super::Sublarr;
 
 const WANTED: &str = "/api/v1/wanted";
@@ -93,7 +93,7 @@ impl Row {
     }
 
     /// Whether it is of `item`.
-    fn within(&self, item: SubtitledItem) -> bool {
+    fn within(&self, item: Keyed) -> bool {
         match item.which {
             Kind::Movies => self.radarr_movie_id == Some(item.id),
             Kind::Tv => {
@@ -111,7 +111,7 @@ impl Row {
         if let Some(id) = self.radarr_movie_id {
             return Some(Ok(SubtitledItem {
                 which: Kind::Movies,
-                id,
+                id: CuratorId::from(id),
                 episode: None,
             }));
         }
@@ -122,7 +122,7 @@ impl Row {
             |numbers| {
                 Ok(SubtitledItem {
                     which: Kind::Tv,
-                    id,
+                    id: CuratorId::from(id),
                     episode: Some(numbers),
                 })
             },
@@ -164,7 +164,7 @@ impl Sublarr {
     }
 
     /// Every row lacking a language of `item`.
-    pub(super) async fn lacking_of(&self, item: SubtitledItem) -> Result<Vec<Row>, Failure> {
+    pub(super) async fn lacking_of(&self, item: Keyed) -> Result<Vec<Row>, Failure> {
         let filter = match item.which {
             Kind::Movies => [
                 ("item_type", "movie".to_owned()),
@@ -199,7 +199,7 @@ impl Sublarr {
     /// pace until none is left.
     pub(super) async fn settled(
         &self,
-        item: SubtitledItem,
+        item: Keyed,
         asked: &[Row],
         until: tokio::time::Instant,
     ) -> Result<Vec<Row>, Failure> {
@@ -229,7 +229,7 @@ impl Sublarr {
         code: &str,
         until: tokio::time::Instant,
     ) -> Result<Option<Row>, Failure> {
-        let item = SubtitledItem {
+        let item = Keyed {
             which: file.which,
             id: file.id,
             episode: file.episode,

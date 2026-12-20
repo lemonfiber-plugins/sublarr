@@ -1,11 +1,11 @@
 use lemonfiber_fixtures::http::Answer;
 use lemonfiber_ports::http::Method;
 use lemonfiber_ports::media::Kind;
-use lemonfiber_ports::service::{EpisodeNumbers, SubtitlePlacement, SubtitledItem};
+use lemonfiber_ports::service::{CuratorId, EpisodeNumbers, SubtitlePlacement, SubtitledItem};
 use serde_json::json;
 
 use super::super::testing::{answering, json, posted, refusal, sent, status};
-use super::{episode_numbers, placement, source, Download, Filed, Sidecar};
+use super::{episode_numbers, placement, source, Download, Filed, Keyed, Sidecar};
 
 const FILM: &str = r#"{"subtitles":[{"path":"/data/movies/Film/Film.en.srt","language":"en","format":"srt"},{"path":"/data/movies/Film/Film.en-de.combined.ass","language":"en-de","format":"ass","combined":true},{"path":"/data/movies/Film/Film.eng.srt","language":"eng","format":"srt"}],"video_path":"/data/movies/Film/Film.mkv"}"#;
 
@@ -13,16 +13,16 @@ const SERIES: &str = r#"{"id":7,"episodes":[{"id":71,"season":1,"episode":1,"has
 
 const SERIES_SIDECARS: &str = r#"{"subtitles":{"72":[{"path":"/data/tv/Show/S01E02.nl.srt","language":"nl","format":"srt"}]}}"#;
 
-fn movie(id: i64) -> SubtitledItem {
-    SubtitledItem {
+fn movie(id: i64) -> Keyed {
+    Keyed {
         which: Kind::Movies,
         id,
         episode: None,
     }
 }
 
-fn show(episode: Option<(u32, u32)>) -> SubtitledItem {
-    SubtitledItem {
+fn show(episode: Option<(u32, u32)>) -> Keyed {
+    Keyed {
         which: Kind::Tv,
         id: 7,
         episode: episode.map(|(season, number)| EpisodeNumbers { season, number }),
@@ -283,4 +283,35 @@ fn a_scan_of_an_episode_is_of_its_series_and_of_a_film_of_every_film() {
     assert_eq!(file(Kind::Movies).scope(), json!({}));
     assert!(file(Kind::Tv).placed_in("en").is_some());
     assert!(file(Kind::Tv).placed_in("nl").is_none());
+}
+
+#[test]
+fn an_item_is_keyed_by_the_integer_its_curator_id_is_and_by_nothing_where_it_is_none() {
+    let named = |id: CuratorId| SubtitledItem {
+        which: Kind::Tv,
+        id,
+        episode: None,
+    };
+    assert_eq!(Keyed::of(&named(CuratorId::from(7))), Some(show(None)));
+    assert_eq!(
+        Keyed::of(&named(CuratorId::from(
+            "5f0c3b8e-7a51-4d1e-9a52-0c3f1b2d6e7a"
+        ))),
+        None
+    );
+}
+
+#[tokio::test]
+async fn an_item_keyed_by_no_integer_is_refused_as_not_held_and_asks_nothing() {
+    let (sublarr, http) = answering(vec![]);
+    let album = SubtitledItem {
+        which: Kind::Movies,
+        id: CuratorId::from("5f0c3b8e-7a51-4d1e-9a52-0c3f1b2d6e7a"),
+        episode: None,
+    };
+    assert_eq!(
+        refusal(sublarr.keyed(&album)),
+        Some(super::NOT_HELD.to_owned())
+    );
+    assert!(sent(&http).is_empty());
 }
