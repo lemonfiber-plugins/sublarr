@@ -18,6 +18,13 @@ scans never, has it scan for what lacks subtitles every six hours, then scans on
 
 The household's languages are written into one language profile, `lemonfiber
 household`, made the default for every title, its first language its source language.
+Sublarr holds no profile without a language, so while the household names none the
+adapter switches off Sublarr's own searching, answers that it seeks no language, and
+keeps in its configuration folder, readable by its owner alone, what each switch held
+before: the wanted search's interval, whose `0` also stops the search it makes on
+starting, and a webhook's searching and translating, the second of which searches the
+providers too. Named languages again, it puts back each switch still off as it was
+before, and leaves one turned on by hand meanwhile as it is.
 Translation stays off: the adapter never switches it on, so a language no provider has
 a subtitle in stays missing. Sublarr searches in the background, so a fetch waits for
 it a while and answers a language still being searched for as unfound, saying so; a

@@ -18,6 +18,7 @@ fn sublarr(fake: &Arc<Fake>) -> Arc<Sublarr> {
         fake.clone(),
         super::ADDRESS,
         Arc::new(('a'..='p').collect::<String>()),
+        &std::env::temp_dir(),
     ))
 }
 

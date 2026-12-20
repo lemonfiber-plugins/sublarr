@@ -27,6 +27,12 @@ commit on `main` and from the train's tag.
   six hours, the interval Sublarr's own task list falls back to.
 - **The household's languages are one profile**, named `lemonfiber household`, made
   the default for every title; its first language is its source language.
+- **No language means no searching of Sublarr's own.** Held to none, the adapter
+  switches off `wanted_search_interval_hours`, `webhook_auto_search` and
+  `webhook_auto_translate`, keeping what each held before in `sublarr-searching.json`
+  in its configuration folder, and answers no language held; held to some again, it
+  puts each back as it was. Those three are every path by which Sublarr 1.24.0
+  searches its providers unasked and on by default.
 - **Every service declares `reaches` and `asks_for`** (`ARCH-R270`).
 - **No Python here.** The reader is spec's `first-party-plugin` workflow's.
 - **No `unwrap`, `expect`, `panic` or indexing** outside tests. The lints in

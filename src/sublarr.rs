@@ -1,6 +1,7 @@
 //! Sublarr, the subtitle finder, asked through its own API with the key lemonfiber wrote for
 //! this adapter.
 
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -87,16 +88,24 @@ pub struct Sublarr {
     endpoint: Endpoint,
     held: Arc<dyn Holding>,
     pace: Pace,
+    kept: PathBuf,
 }
 
 impl Sublarr {
-    /// The Sublarr reached at `base` over `http`, asked with the key `held` supplies.
+    /// The Sublarr reached at `base` over `http`, asked with the key `held` supplies, the
+    /// adapter keeping what Sublarr's own searching held before it held it off in `kept`.
     #[must_use]
-    pub fn new(http: Arc<dyn Http>, base: impl Into<String>, held: Arc<dyn Holding>) -> Self {
+    pub fn new(
+        http: Arc<dyn Http>,
+        base: impl Into<String>,
+        held: Arc<dyn Holding>,
+        kept: &Path,
+    ) -> Self {
         Self {
             endpoint: Endpoint::new(http, base, SERVICE),
             held,
             pace: PACE,
+            kept: kept.to_path_buf(),
         }
     }
 
@@ -309,6 +318,7 @@ fn a_host(host: &str) -> bool {
 mod finding;
 mod library;
 pub mod providers;
+mod searching;
 mod wanted;
 
 #[cfg(test)]
