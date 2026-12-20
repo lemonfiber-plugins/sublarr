@@ -2,6 +2,10 @@
 //! use, and asked what it fetches, misses and placed, what was placed wrongly, and to forget
 //! what it placed for a title.
 //!
+//! Sublarr holds no profile without a language, so held to none it keeps its profiles and
+//! searches nothing of its own accord, seeking none; held to some again, it searches as it
+//! did before.
+//!
 //! It never switches translation on: a language it finds no subtitle in stays missing.
 
 use async_trait::async_trait;
@@ -243,9 +247,8 @@ impl Finding for Sublarr {
         }
         let wanted = codes(languages.codes.iter().map(String::as_str));
         if wanted.is_empty() {
-            return Err(self
-                .endpoint
-                .refused("the subtitle finder seeks at least one language"));
+            self.search_nothing().await?;
+            return Ok(before);
         }
         let profiles = self.profiles().await?;
         let id = self.household(&wanted, &profiles).await?;
@@ -255,11 +258,15 @@ impl Finding for Sublarr {
             &json!({}),
         )
         .await?;
+        self.search_again().await?;
         self.scan(&json!({})).await?;
         Ok(before)
     }
 
     async fn held_languages(&self) -> Result<SubtitleLanguages, Failure> {
+        if self.searches_nothing().await? {
+            return Ok(SubtitleLanguages::default());
+        }
         let profiles = self.profiles().await?;
         let chosen = profiles
             .iter()

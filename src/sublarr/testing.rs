@@ -1,6 +1,7 @@
 //! What every test of the client builds on: a Sublarr answering by route, the key it is
 //! asked with, and what it was sent.
 
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -26,9 +27,14 @@ pub const PATIENT: Pace = Pace {
     within: Duration::from_secs(5),
 };
 
-/// A Sublarr at [`BASE`] asked over `http` with [`KEY`], at `pace`.
+/// A Sublarr at [`BASE`] asked over `http` with [`KEY`], at `pace`, keeping nothing.
 pub fn sublarr_in(http: &Arc<Fake>, pace: Pace) -> Sublarr {
-    Sublarr::new(http.clone(), BASE, Arc::new(KEY.to_owned())).paced(pace)
+    sublarr_keeping(http, &std::env::temp_dir()).paced(pace)
+}
+
+/// A Sublarr at [`BASE`] asked over `http` with [`KEY`], keeping what it keeps in `kept`.
+pub fn sublarr_keeping(http: &Arc<Fake>, kept: &Path) -> Sublarr {
+    Sublarr::new(http.clone(), BASE, Arc::new(KEY.to_owned()), kept)
 }
 
 /// A Sublarr answering by method and what the URL contains, each route's answers in turn.

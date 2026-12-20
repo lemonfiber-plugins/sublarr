@@ -165,32 +165,24 @@ async fn the_household_s_profile_once_written_is_written_over() {
 }
 
 #[tokio::test]
-async fn a_language_that_is_not_one_or_no_language_at_all_is_refused_before_anything_is_written() {
-    for (asked, refused) in [
+async fn a_language_that_is_not_one_is_refused_before_anything_is_written() {
+    let (sublarr, http) = answering(vec![
         (
-            vec!["en", "english"],
-            "the subtitle finder offers no language english",
+            Method::Get,
+            "/api/v1/language-profiles",
+            json(r#"{"profiles":[]}"#),
         ),
-        (vec![], "the subtitle finder seeks at least one language"),
-    ] {
-        let (sublarr, http) = answering(vec![
-            (
-                Method::Get,
-                "/api/v1/language-profiles",
-                json(r#"{"profiles":[]}"#),
-            ),
-            (
-                Method::Get,
-                "/api/v1/config",
-                json(r#"{"target_language":"de"}"#),
-            ),
-        ]);
-        assert_eq!(
-            refusal(sublarr.languages(&languages(&asked)).await),
-            Some(refused.to_owned())
-        );
-        assert!(http.requests().iter().all(|one| one.method == Method::Get));
-    }
+        (
+            Method::Get,
+            "/api/v1/config",
+            json(r#"{"target_language":"de"}"#),
+        ),
+    ]);
+    assert_eq!(
+        refusal(sublarr.languages(&languages(&["en", "english"])).await),
+        Some("the subtitle finder offers no language english".to_owned())
+    );
+    assert!(http.requests().iter().all(|one| one.method == Method::Get));
 }
 
 #[tokio::test]

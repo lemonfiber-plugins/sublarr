@@ -72,7 +72,12 @@ async fn every_call_presents_the_key_and_a_body_is_sent_as_json() {
 #[tokio::test]
 async fn nothing_is_asked_without_a_key_to_ask_with() {
     let http = Fake::silent();
-    let sublarr = Sublarr::new(http.clone(), "http://sublarr:5765/", Arc::new(Unheld));
+    let sublarr = Sublarr::new(
+        http.clone(),
+        "http://sublarr:5765/",
+        Arc::new(Unheld),
+        &std::env::temp_dir(),
+    );
     assert_eq!(
         refusal(sublarr.watching(Kind::Tv).await),
         Some("this adapter holds no key for Sublarr: no key was written".to_owned())
@@ -86,6 +91,7 @@ fn a_client_is_paced_as_a_fetch_is_given_time_unless_asked_otherwise() {
         Fake::silent(),
         "http://sublarr:5765",
         Arc::new(KEY.to_owned()),
+        &std::env::temp_dir(),
     );
     assert_eq!(sublarr.pace, PACE);
     assert_eq!(sublarr.paced(AT_ONCE).pace, AT_ONCE);

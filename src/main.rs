@@ -39,6 +39,7 @@ async fn serve(settings: &Settings) -> Result<(), String> {
             &settings.configuration,
             sublarr_adapter::adapter::API_KEY,
         )),
+        &settings.configuration,
     );
     let listener = tokio::net::TcpListener::bind(&settings.listen)
         .await
