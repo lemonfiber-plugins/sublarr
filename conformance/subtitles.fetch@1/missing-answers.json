@@ -1,5 +1,5 @@
 {
-  "recorded_from": "ghcr.io/abrechen2/sublarr@sha256:8fcb5b8cb3c5c854ec860740a1f8524ff8270f6be5312d7357be2ac6406c907b",
+  "recorded_from": "ghcr.io/abrechen2/sublarr@sha256:cf3fcd81096d56d4c883bf7c55906a0597c050699c28523aaffa5d38007ea59c",
   "note": "A fresh Sublarr lacking no subtitle in any language it seeks, since it holds no title.",
   "request": {"method": "POST", "path": "/lemonfiber/subtitles.fetch/v1/missing", "accept": "application/json"},
   "response": {
