@@ -175,7 +175,7 @@ async fn the_rows_of_a_title_are_asked_for_by_its_curator_id_and_kept_to_its_epi
         .unwrap_or_default();
     assert_eq!(rows.iter().map(|one| one.id).collect::<Vec<_>>(), [11]);
     let (sublarr, http_movies) = answering(vec![(Method::Get, "/api/v1/wanted", page(&[FILM], 1))]);
-    let film = SubtitledItem {
+    let film = Keyed {
         which: Kind::Movies,
         id: 3,
         episode: None,
