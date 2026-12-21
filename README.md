@@ -11,7 +11,7 @@ This repository holds Sublarr's manifest and the adapter that speaks lemonfiber'
 kit, into the image `ghcr.io/lemonfiber-plugins/sublarr`, published from every commit
 on `main` and from each tag the release train cuts.
 
-This repository also builds Sublarr's own image under `images/sublarr/`, as
+Sublarr runs from an image this repository builds under `images/sublarr/`,
 `ghcr.io/lemonfiber-plugins/sublarr/sublarr`: Sublarr's image at the release and digest its
 `Dockerfile` pins, with `patch.py` changing three of Sublarr's files, and started as a user
 of its own rather than by Sublarr's entrypoint, which starts as root. Asked whether an update

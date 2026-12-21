@@ -1,5 +1,5 @@
 {
-  "recorded_from": "ghcr.io/abrechen2/sublarr@sha256:cf3fcd81096d56d4c883bf7c55906a0597c050699c28523aaffa5d38007ea59c",
+  "recorded_from": "ghcr.io/lemonfiber-plugins/sublarr/sublarr@sha256:4ca89c61cb43b9495fc218682359ea29a158ce3dd441b0636bed34c01ce6775d",
   "note": "Every provider a fresh Sublarr offers, each saying whether it needs an account, costs money, and whether it works or why it is refused.",
   "request": {"method": "POST", "path": "/lemonfiber/subtitles.fetch/v1/providers", "accept": "application/json"},
   "response": {

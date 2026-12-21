@@ -40,4 +40,4 @@ commit on `main` and from the train's tag.
 - **The core's crates move with the train.** The `rev` in `Cargo.toml` is the core
   commit `targets.toml` names, the same for every `lemonfiber-*` crate.
 - **Moving Sublarr's digest** means recording every response again against the new
-  image.
+  image, moving its `tag` and `built_on` with it.
