@@ -77,7 +77,14 @@
         }
       },
       {"account": false, "name": "embedded", "paid": false, "state": "working"},
-      {"account": true, "name": "opensubtitles_subliminal", "paid": false, "state": "working"},
+      {
+        "account": true,
+        "name": "opensubtitles_subliminal",
+        "paid": false,
+        "state": {
+          "refused": {"why": "No credentials stored (opensubtitles_subliminal_username, opensubtitles_subliminal_password)"}
+        }
+      },
       {"account": true, "name": "addic7ed_subliminal", "paid": false, "state": "working"},
       {"account": false, "name": "gestdown_subliminal", "paid": false, "state": "working"},
       {"account": false, "name": "napiprojekt_subliminal", "paid": false, "state": "working"},
