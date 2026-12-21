@@ -1,5 +1,5 @@
 {
-  "recorded_from": "ghcr.io/abrechen2/sublarr@sha256:8fcb5b8cb3c5c854ec860740a1f8524ff8270f6be5312d7357be2ac6406c907b",
+  "recorded_from": "ghcr.io/abrechen2/sublarr@sha256:cf3fcd81096d56d4c883bf7c55906a0597c050699c28523aaffa5d38007ea59c",
   "note": "Every provider a fresh Sublarr offers, each saying whether it needs an account, costs money, and whether it works or why it is refused.",
   "request": {"method": "POST", "path": "/lemonfiber/subtitles.fetch/v1/providers", "accept": "application/json"},
   "response": {
@@ -77,7 +77,14 @@
         }
       },
       {"account": false, "name": "embedded", "paid": false, "state": "working"},
-      {"account": true, "name": "opensubtitles_subliminal", "paid": false, "state": "working"},
+      {
+        "account": true,
+        "name": "opensubtitles_subliminal",
+        "paid": false,
+        "state": {
+          "refused": {"why": "No credentials stored (opensubtitles_subliminal_username, opensubtitles_subliminal_password)"}
+        }
+      },
       {"account": true, "name": "addic7ed_subliminal", "paid": false, "state": "working"},
       {"account": false, "name": "gestdown_subliminal", "paid": false, "state": "working"},
       {"account": false, "name": "napiprojekt_subliminal", "paid": false, "state": "working"},

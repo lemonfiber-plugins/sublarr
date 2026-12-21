@@ -18,7 +18,7 @@ use lemonfiber_ports::service::{
 use serde::Deserialize;
 use serde_json::json;
 
-use super::library::{iso, placement, source, Filed};
+use super::library::{iso, placement, source, Filed, Keyed};
 use super::providers::Status;
 use super::wanted::Row;
 use super::Sublarr;
@@ -191,7 +191,7 @@ impl Sublarr {
 
     /// Search for each row of `asked` Sublarr may search for, and wait at its pace for it
     /// to finish; the rows it has not finished.
-    async fn searched(&self, item: SubtitledItem, asked: &[Row]) -> Result<Vec<Row>, Failure> {
+    async fn searched(&self, item: Keyed, asked: &[Row]) -> Result<Vec<Row>, Failure> {
         let until = tokio::time::Instant::now() + self.pace.within;
         for row in asked.iter().filter(|row| row.searchable()) {
             self.process(row).await?;
@@ -200,7 +200,7 @@ impl Sublarr {
     }
 
     async fn replaced(&self, file: &Filed, code: &str) -> Result<SubtitleFlagged, Failure> {
-        let item = SubtitledItem {
+        let item = Keyed {
             which: file.which,
             id: file.id,
             episode: file.episode,
@@ -332,6 +332,7 @@ impl Finding for Sublarr {
     }
 
     async fn fetch(&self, item: SubtitledItem) -> Result<SubtitlesFetched, Failure> {
+        let item = self.keyed(&item)?;
         self.titled(item).await?;
         let asked = self.profiled(self.lacking_of(item).await?).await?;
         let unfinished = self.searched(item, &asked).await?;
@@ -388,7 +389,7 @@ impl Finding for Sublarr {
 
     async fn placed(&self, item: SubtitledItem) -> Result<Vec<SubtitlePlacement>, Failure> {
         let mut placed = Vec::new();
-        for file in self.titled(item).await? {
+        for file in self.titled(self.keyed(&item)?).await? {
             placed.extend(self.placements(&file).await?);
         }
         Ok(placed)
@@ -396,7 +397,7 @@ impl Finding for Sublarr {
 
     async fn flag(&self, flag: &SubtitleFlag) -> Result<SubtitleFlagged, Failure> {
         let wrong = &flag.placement;
-        let files = self.titled(flag.item).await?;
+        let files = self.titled(self.keyed(&flag.item)?).await?;
         let (file, sidecar) = files
             .iter()
             .find_map(|file| {
@@ -426,6 +427,9 @@ impl Finding for Sublarr {
     }
 
     async fn forget(&self, item: SubtitledItem) -> Result<(), Failure> {
+        let Some(item) = Keyed::of(&item) else {
+            return Ok(());
+        };
         let paths: Vec<String> = self
             .filed(item)
             .await?

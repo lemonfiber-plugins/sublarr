@@ -2,9 +2,9 @@ use lemonfiber_fixtures::http::Answer;
 use lemonfiber_ports::http::Method;
 use lemonfiber_ports::media::Kind;
 use lemonfiber_ports::service::{
-    ChosenProviders, EpisodeNumbers, Finding, MissingSubtitles, SubtitleFlag, SubtitleFlagged,
-    SubtitleLanguages, SubtitlePlacement, SubtitleProvider, SubtitleProviderState, SubtitledItem,
-    SubtitlesFetched, UnfoundSubtitle,
+    ChosenProviders, CuratorId, EpisodeNumbers, Finding, MissingSubtitles, SubtitleFlag,
+    SubtitleFlagged, SubtitleLanguages, SubtitlePlacement, SubtitleProvider, SubtitleProviderState,
+    SubtitledItem, SubtitlesFetched, UnfoundSubtitle,
 };
 use serde_json::json;
 
@@ -57,7 +57,7 @@ fn household() -> (Method, &'static str, Vec<Answer>) {
 fn film() -> SubtitledItem {
     SubtitledItem {
         which: Kind::Movies,
-        id: 3,
+        id: CuratorId::from(3),
         episode: None,
     }
 }
@@ -65,7 +65,7 @@ fn film() -> SubtitledItem {
 fn show() -> SubtitledItem {
     SubtitledItem {
         which: Kind::Tv,
-        id: 7,
+        id: CuratorId::from(7),
         episode: None,
     }
 }
@@ -450,7 +450,7 @@ async fn what_is_missing_is_each_title_and_episode_with_the_languages_it_lacks()
             MissingSubtitles {
                 item: SubtitledItem {
                     which: Kind::Tv,
-                    id: 7,
+                    id: CuratorId::from(7),
                     episode: Some(EpisodeNumbers {
                         season: 1,
                         number: 2,
@@ -686,4 +686,15 @@ async fn forgetting_a_title_moves_every_subtitle_beside_it_to_the_trash() {
         .requests()
         .iter()
         .any(|one| one.method == Method::Delete));
+}
+
+#[tokio::test]
+async fn an_item_named_by_no_integer_is_forgotten_without_asking_anything() {
+    let (sublarr, http) = answering(vec![]);
+    let album = SubtitledItem {
+        id: CuratorId::from("5f0c3b8e-7a51-4d1e-9a52-0c3f1b2d6e7a"),
+        ..film()
+    };
+    assert!(sublarr.forget(album).await.is_ok());
+    assert!(http.requests().is_empty());
 }

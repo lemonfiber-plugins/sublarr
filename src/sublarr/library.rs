@@ -102,6 +102,27 @@ struct Unmoved {
     error: String,
 }
 
+/// A title as Sublarr keys it: a film by its Radarr id, a series by its Sonarr id, and the
+/// one episode of it where one is named.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Keyed {
+    pub which: Kind,
+    pub id: i64,
+    pub episode: Option<EpisodeNumbers>,
+}
+
+impl Keyed {
+    /// `item` as Sublarr keys it; nothing where the curator's id for it is no integer, as no
+    /// title Sublarr holds is named by one.
+    pub fn of(item: &SubtitledItem) -> Option<Self> {
+        Some(Self {
+            which: item.which,
+            id: item.id.as_str().parse().ok()?,
+            episode: item.episode,
+        })
+    }
+}
+
 /// One video file Sublarr subtitles: a film, or one episode of a series.
 pub struct Filed {
     pub which: Kind,
@@ -162,15 +183,20 @@ pub fn source<'a>(sidecar: &Sidecar, history: &'a [Download]) -> Option<&'a Down
 impl Sublarr {
     /// The film, or each episode of the series or the one episode, `item` names; none
     /// where Sublarr holds none of it.
-    pub(super) async fn filed(&self, item: SubtitledItem) -> Result<Vec<Filed>, Failure> {
+    pub(super) async fn filed(&self, item: Keyed) -> Result<Vec<Filed>, Failure> {
         match item.which {
             Kind::Movies => self.film(item.id).await,
             Kind::Tv => self.episodes(item).await,
         }
     }
 
+    /// `item` as Sublarr keys it, refused as a title it does not hold where it cannot be.
+    pub(super) fn keyed(&self, item: &SubtitledItem) -> Result<Keyed, Failure> {
+        Keyed::of(item).ok_or_else(|| self.endpoint.refused(NOT_HELD))
+    }
+
     /// What [`Self::filed`] answers, refused where it is nothing.
-    pub(super) async fn titled(&self, item: SubtitledItem) -> Result<Vec<Filed>, Failure> {
+    pub(super) async fn titled(&self, item: Keyed) -> Result<Vec<Filed>, Failure> {
         let filed = self.filed(item).await?;
         if filed.is_empty() {
             return Err(self.endpoint.refused(NOT_HELD));
@@ -209,7 +235,7 @@ impl Sublarr {
             .collect())
     }
 
-    async fn episodes(&self, item: SubtitledItem) -> Result<Vec<Filed>, Failure> {
+    async fn episodes(&self, item: Keyed) -> Result<Vec<Filed>, Failure> {
         let id = item.id;
         let Some(series) = self
             .held::<Series>(
