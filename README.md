@@ -11,6 +11,18 @@ This repository holds Sublarr's manifest and the adapter that speaks lemonfiber'
 kit, into the image `ghcr.io/lemonfiber-plugins/sublarr`, published from every commit
 on `main` and from each tag the release train cuts.
 
+This repository also builds Sublarr's own image under `images/sublarr/`, as
+`ghcr.io/lemonfiber-plugins/sublarr/sublarr`: Sublarr's image at the release and digest its
+`Dockerfile` pins, with `patch.py` changing three of Sublarr's files, and started as a user
+of its own rather than by Sublarr's entrypoint, which starts as root. Asked whether an update
+is out, Sublarr answers that none is known and asks `api.github.com` nothing; it fetches its
+plugin registry from `raw.githubusercontent.com` only when its marketplace is refreshed, and
+answers from what that refresh fetched otherwise. The build fails where a line the patch
+replaces is gone. A pull request changing `images/` builds it on both platforms; each commit
+on `main` changing it publishes it under `main-<commit>` and `<release>-<commit>`. Those
+changes are under the GNU General Public License, version 3, as Sublarr is
+(`images/sublarr/NOTICE.md`).
+
 Sublarr starts with the key lemonfiber minted for its API in its environment, and with
 the library mounted where the curators file it. Watching a curator points Sublarr at
 it, switches off the settings that hold Sublarr to anime alone, and, where Sublarr
@@ -38,6 +50,7 @@ Sublarr lists its language as missing.
 | `plugin.toml` | The plugin's manifest |
 | `Cargo.toml`, `src/` | The adapter, built on `lemonfiber-adapter-kit` |
 | `Dockerfile` | The adapter's image |
+| `images/sublarr/` | Sublarr's own image: Sublarr's, patched |
 | `recordings/` | What the pinned Sublarr answered each proof |
 | `conformance/subtitles.fetch@1/` | The adapter's answer to each conformance case, in front of the pinned Sublarr |
 | `targets.toml` | The lemonfiber its checks run against, and the core the adapter is built on |
@@ -51,10 +64,11 @@ The plugin verdict is one job of spec's
 workflow: the manifest as the lemonfiber `targets.toml` names reads it, every proof
 against its recording, and every pinned digest. `rust.yml` holds the adapter to its
 format, lints, tests, every line covered and its dependency policy. This repository
-holds no Python of its own. `just ci` runs the gates that need nothing but this tree.
+holds no Python of its own but `images/sublarr/patch.py`, which the image's build runs. `just ci` runs the gates that need nothing but this tree.
 
 ## Licence
 
 The adapter and the data in this repository are under the licence in `LICENSE`.
-Sublarr itself is under the GNU General Public License v3.0 and is not distributed
-here: this repository names an image, it does not contain one.
+Sublarr itself is under the GNU General Public License v3.0. This repository holds none of
+Sublarr's source: `images/sublarr/` holds the changes its own image makes to Sublarr's,
+under the same licence (`images/sublarr/LICENSE`).

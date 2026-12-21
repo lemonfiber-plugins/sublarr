@@ -1,0 +1,27 @@
+# Sublarr's own image, built on its upstream's with this repository's patches under
+# images/sublarr/ (REPO-R113): built on both platforms by each pull request that
+# changes it, publishing nothing, and published from each commit on main that changes it,
+# then proposed to plugin.toml with every recording taken again (REPO-R114).
+name: nested-image
+on:
+  push:
+    branches: [main]
+    paths: ["images/**"]
+  pull_request:
+    paths: ["images/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+jobs:
+  images:
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    uses: lemonfiber/spec/.github/workflows/nested-image.yml@fd796ff0e429cd0e8ee0c811ec4af4896371fc19 # v1.0.214
+    secrets:
+      RELEASE_APP_KEY: ${{ secrets.RELEASE_APP_KEY }}
