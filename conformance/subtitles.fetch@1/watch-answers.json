@@ -1,5 +1,5 @@
 {
-  "recorded_from": "ghcr.io/abrechen2/sublarr@sha256:cf3fcd81096d56d4c883bf7c55906a0597c050699c28523aaffa5d38007ea59c",
+  "recorded_from": "ghcr.io/lemonfiber-plugins/sublarr/sublarr@sha256:4ca89c61cb43b9495fc218682359ea29a158ce3dd441b0636bed34c01ce6775d",
   "note": "Sublarr taking the curator it was pointed at as the first series curator it asks, its anime-only settings switched off and a scan started.",
   "request": {"method": "POST", "path": "/lemonfiber/subtitles.fetch/v1/watch", "accept": "application/json"},
   "response": {
