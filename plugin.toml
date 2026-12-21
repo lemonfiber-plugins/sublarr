@@ -30,7 +30,9 @@ listens     = 5765
 health      = { kind = "http", path = "/api/v1/health", timeout_s = 90 }
 criticality = "enhancing"
 memory_mib  = 300
-reaches     = "the subtitle providers you enable"
+reaches     = "the subtitle providers you enable; at every start api.opensubtitles.org, where its OpenSubtitles provider, on until switched off, signs in with no account, and anidb.net for the anime title index where its copy is missing or older than 36 hours; api.github.com for Sublarr's newest release whenever its web interface is open; raw.githubusercontent.com for its plugin registry whenever its provider settings are open, and api.github.com where its plugin marketplace is refreshed"
+trusts      = "/etc/ssl/certs/ca-certificates.crt"
+stand_ins   = { "anidb.net" = "stand-ins/anidb.net.json", "api.opensubtitles.org" = "stand-ins/api.opensubtitles.org.json" }
 asks_for    = "Searches for subtitles matching what is in your library, signing in where a provider requires an account."
 config_path = "/config"
 takes_data  = true
