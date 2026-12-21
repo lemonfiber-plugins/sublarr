@@ -1,9 +1,9 @@
 use lemonfiber_fixtures::http::Answer;
 use lemonfiber_ports::http::Method;
 use lemonfiber_ports::media::Kind;
-use lemonfiber_ports::service::{EpisodeNumbers, Failure, SubtitledItem};
+use lemonfiber_ports::service::{CuratorId, EpisodeNumbers, Failure, SubtitledItem};
 
-use super::super::library::{episode_numbers, Filed};
+use super::super::library::{episode_numbers, Filed, Keyed};
 use super::super::testing::{answering, answering_at, json, refusal, sent, status, PATIENT};
 use super::Row;
 
@@ -36,8 +36,8 @@ const OTHER_EPISODE: &str = r#"{"id":12,"item_type":"episode","sonarr_series_id"
 
 const FILM: &str = r#"{"id":21,"item_type":"movie","radarr_movie_id":3,"status":"searching","target_language":"en"}"#;
 
-fn show(episode: Option<(u32, u32)>) -> SubtitledItem {
-    SubtitledItem {
+fn show(episode: Option<(u32, u32)>) -> Keyed {
+    Keyed {
         which: Kind::Tv,
         id: 7,
         episode: episode.map(|(season, number)| EpisodeNumbers { season, number }),
@@ -86,7 +86,7 @@ fn a_row_is_of_the_title_and_file_its_curator_ids_and_episode_name() {
         episode.item(),
         Some(Ok(SubtitledItem {
             which: Kind::Tv,
-            id: 7,
+            id: CuratorId::from(7),
             episode: episode_numbers("S01E02"),
         }))
     );
@@ -99,11 +99,11 @@ fn a_row_is_of_the_title_and_file_its_curator_ids_and_episode_name() {
         film.item(),
         Some(Ok(SubtitledItem {
             which: Kind::Movies,
-            id: 3,
+            id: CuratorId::from(3),
             episode: None,
         }))
     );
-    let movie = SubtitledItem {
+    let movie = Keyed {
         which: Kind::Movies,
         id: 3,
         episode: None,
@@ -175,7 +175,7 @@ async fn the_rows_of_a_title_are_asked_for_by_its_curator_id_and_kept_to_its_epi
         .unwrap_or_default();
     assert_eq!(rows.iter().map(|one| one.id).collect::<Vec<_>>(), [11]);
     let (sublarr, http_movies) = answering(vec![(Method::Get, "/api/v1/wanted", page(&[FILM], 1))]);
-    let film = SubtitledItem {
+    let film = Keyed {
         which: Kind::Movies,
         id: 3,
         episode: None,

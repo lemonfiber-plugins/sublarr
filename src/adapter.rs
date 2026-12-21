@@ -17,9 +17,9 @@ pub const API_KEY: &str = "api_key";
 /// The upstream this adapter fronts, as its project names itself.
 pub const UPSTREAM: &str = "Sublarr";
 
-/// The minor of `subtitles.fetch` it answers up to: the one an item may name one episode
-/// of a series in.
-pub const SUBTITLES_MINOR: u32 = 2;
+/// The minor of `subtitles.fetch` it answers up to: the one an item names the curator's id
+/// for it as text in.
+pub const SUBTITLES_MINOR: u32 = lemonfiber_ports::service::SUBTITLE_TEXT_IDS;
 
 include!(concat!(env!("OUT_DIR"), "/fronted.rs"));
 
