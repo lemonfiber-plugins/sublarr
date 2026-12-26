@@ -1,4 +1,4 @@
-#:schema https://raw.githubusercontent.com/lemonfiber/lemonfiber/d134cc7260343a1e851beae6153a90e01d67e262/contract/plugin-manifest.schema.json
+#:schema https://raw.githubusercontent.com/lemonfiber/lemonfiber/9890bc804395da7789668c16a8db7f36732cd587/contract/plugin-manifest.schema.json
 # Sublarr, which the bundle neither ships nor offers, standing in for Bazarr as the
 # subtitle finder. The adapter this repository builds speaks lemonfiber's subtitles.fetch
 # contract in front of it, through the API Sublarr answers to the key lemonfiber minted
