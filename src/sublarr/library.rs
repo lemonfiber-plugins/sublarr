@@ -2,6 +2,7 @@
 //! each subtitle it downloaded came from.
 
 use std::collections::BTreeMap;
+use std::time::Duration;
 
 use lemonfiber_adapter_kit::endpoint::form_encoded;
 use lemonfiber_ports::http::Method;
@@ -9,9 +10,11 @@ use lemonfiber_ports::media::Kind;
 use lemonfiber_ports::service::{
     EpisodeNumbers, Failure, SubtitlePlacement, SubtitledItem, ISO_639_1,
 };
+use lemonfiber_ports::Instant;
 use serde::Deserialize;
 use serde_json::json;
 
+use super::providers::utc;
 use super::Sublarr;
 
 /// Why a title asked about is refused where Sublarr holds none of it.
@@ -26,14 +29,50 @@ const HISTORY_PAGE: &str = "200";
 
 const NOT_FOUND: u16 = 404;
 
+/// What Sublarr's history names a subtitle a provider served, beside one uploaded, combined
+/// or made by a machine.
+const FROM_A_PROVIDER: &str = "provider";
+
+/// What Sublarr's history names a subtitle whose file carries no modifier, as a forced one
+/// does.
+const WHOLE: &str = "full";
+
+/// The most seconds between Sublarr writing a subtitle and recording it.
+const RECORDED_WITHIN: u64 = 30;
+
 /// One subtitle file beside a video, as Sublarr finds it.
-#[derive(Deserialize, Clone, Debug, PartialEq, Eq)]
+#[derive(Deserialize, Clone, Debug, PartialEq)]
 pub struct Sidecar {
     pub path: String,
     #[serde(default)]
     pub language: String,
     #[serde(default)]
     pub format: String,
+    #[serde(default)]
+    pub modifier: Option<String>,
+    #[serde(default)]
+    pub modified_at: Option<f64>,
+}
+
+impl Sidecar {
+    /// When it was last written, where Sublarr says.
+    fn written(&self) -> Option<Instant> {
+        let since = Duration::try_from_secs_f64(self.modified_at?).ok()?;
+        Some(Instant::from_seconds(since.as_secs()))
+    }
+
+    /// Whether it has the very name Sublarr gives a subtitle it fetches for `video`. Sublarr
+    /// answers one language and modifier for several names, as for two modifiers or a name in
+    /// capitals, and its history does not hold the name.
+    fn named_for(&self, video: &str) -> bool {
+        let stem = video.rsplit_once('.').map_or(video, |(stem, _)| stem);
+        let modifier = self
+            .modifier
+            .as_ref()
+            .map(|one| format!(".{one}"))
+            .unwrap_or_default();
+        self.path == format!("{stem}.{}{modifier}.{}", self.language, self.format)
+    }
 }
 
 #[derive(Deserialize)]
@@ -80,6 +119,33 @@ pub struct Download {
     pub format: String,
     #[serde(default)]
     pub file_path: String,
+    #[serde(default)]
+    pub source: String,
+    #[serde(default)]
+    pub subtitle_type: Option<String>,
+    #[serde(default)]
+    pub downloaded_at: String,
+}
+
+impl Download {
+    /// Whether it is of `sidecar`, a file beside `video`: of that video, in its language, its
+    /// format and its type, under the name Sublarr gives it.
+    fn of(&self, video: &str, sidecar: &Sidecar) -> bool {
+        self.file_path == video
+            && sidecar.named_for(video)
+            && self.language == sidecar.language
+            && self.format == sidecar.format
+            && self.subtitle_type.as_deref().unwrap_or(WHOLE)
+                == sidecar.modifier.as_deref().unwrap_or(WHOLE)
+    }
+
+    /// Whether `sidecar` was last written as this was recorded: no later, and shortly before.
+    fn left(&self, sidecar: &Sidecar) -> bool {
+        let (Some(recorded), Some(written)) = (utc(&self.downloaded_at), sidecar.written()) else {
+            return false;
+        };
+        written <= recorded && recorded.since(written) <= RECORDED_WITHIN
+    }
 }
 
 #[derive(Deserialize)]
@@ -133,9 +199,18 @@ pub struct Filed {
 }
 
 impl Filed {
-    /// The subtitle placed beside it in `code`, where one is.
-    pub fn placed_in(&self, code: &str) -> Option<&Sidecar> {
-        self.sidecars.iter().find(|one| one.language == code)
+    /// Each subtitle Sublarr placed beside it, as its `history` records it.
+    pub fn placed(&self, history: &[Download]) -> Vec<SubtitlePlacement> {
+        self.sidecars
+            .iter()
+            .filter_map(|one| {
+                source(&self.video, one, history).map(|came| SubtitlePlacement {
+                    language: one.language.clone(),
+                    provider: came.provider_name.clone(),
+                    file: one.path.clone(),
+                })
+            })
+            .collect()
     }
 
     /// The scope a scan of it is asked over: its series, or every film.
@@ -161,23 +236,15 @@ pub fn episode_numbers(written: &str) -> Option<EpisodeNumbers> {
     })
 }
 
-/// The placement a sidecar is, its provider the one Sublarr's `history` says it came from.
-pub fn placement(sidecar: &Sidecar, history: &[Download]) -> SubtitlePlacement {
-    SubtitlePlacement {
-        language: sidecar.language.clone(),
-        provider: source(sidecar, history)
-            .map(|one| one.provider_name.clone())
-            .unwrap_or_default(),
-        file: sidecar.path.clone(),
-    }
-}
-
-/// The latest download `history` keeps of the language and format `sidecar` is in.
-pub fn source<'a>(sidecar: &Sidecar, history: &'a [Download]) -> Option<&'a Download> {
-    history.iter().find(|one| {
-        one.language == sidecar.language
-            && (one.format.is_empty() || sidecar.format.is_empty() || one.format == sidecar.format)
-    })
+/// The download of `sidecar`, a file beside `video`, where `history`, the latest first, says
+/// Sublarr fetched it from a provider and the file is as Sublarr left it: none where the
+/// latest it keeps of that video, language, format and type came from elsewhere, where the
+/// file was written at another time, or where it does not say.
+pub fn source<'a>(video: &str, sidecar: &Sidecar, history: &'a [Download]) -> Option<&'a Download> {
+    history
+        .iter()
+        .find(|one| one.of(video, sidecar))
+        .filter(|one| one.source == FROM_A_PROVIDER && one.left(sidecar))
 }
 
 impl Sublarr {
@@ -304,12 +371,7 @@ impl Sublarr {
         if file.sidecars.is_empty() {
             return Ok(Vec::new());
         }
-        let history = self.history(&file.video).await?;
-        Ok(file
-            .sidecars
-            .iter()
-            .map(|one| placement(one, &history))
-            .collect())
+        Ok(file.placed(&self.history(&file.video).await?))
     }
 
     /// Move `paths` to Sublarr's trash.

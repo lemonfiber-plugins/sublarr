@@ -18,7 +18,7 @@ use lemonfiber_ports::service::{
 use serde::Deserialize;
 use serde_json::json;
 
-use super::library::{iso, placement, source, Filed, Keyed};
+use super::library::{iso, source, Filed, Keyed};
 use super::providers::Status;
 use super::wanted::Row;
 use super::Sublarr;
@@ -216,14 +216,11 @@ impl Sublarr {
         }
         let unfinished = self.settled(item, &[row], until).await?;
         let after = self.filed(item).await?;
-        let placed = after
-            .iter()
-            .find_map(|one| one.placed_in(code).map(|sidecar| (one, sidecar.clone())));
-        if let Some((file, sidecar)) = placed {
-            let history = self.history(&file.video).await?;
-            return Ok(SubtitleFlagged::Replaced {
-                placement: placement(&sidecar, &history),
-            });
+        for file in &after {
+            let placed = self.placements(file).await?;
+            if let Some(placement) = placed.into_iter().find(|one| one.language == code) {
+                return Ok(SubtitleFlagged::Replaced { placement });
+            }
         }
         let why = if unfinished.is_empty() {
             NONE_OTHER
@@ -347,10 +344,10 @@ impl Finding for Sublarr {
             if wanted.is_empty() {
                 continue;
             }
-            let history = self.history(&file.video).await?;
+            let placed = file.placed(&self.history(&file.video).await?);
             for code in wanted {
-                if let Some(sidecar) = file.placed_in(&code) {
-                    fetched.placed.push(placement(sidecar, &history));
+                if let Some(came) = placed.iter().find(|one| one.language == code) {
+                    fetched.placed.push(came.clone());
                 } else {
                     let still = unfinished
                         .iter()
@@ -408,7 +405,8 @@ impl Finding for Sublarr {
             })
             .ok_or_else(|| self.endpoint.refused(NO_SUCH))?;
         let history = self.history(&file.video).await?;
-        let came = source(sidecar, &history).ok_or_else(|| self.endpoint.refused(NO_RECORD))?;
+        let came = source(&file.video, sidecar, &history)
+            .ok_or_else(|| self.endpoint.refused(NO_RECORD))?;
         self.write(
             Method::Post,
             BLACKLIST,
@@ -430,12 +428,15 @@ impl Finding for Sublarr {
         let Some(item) = Keyed::of(&item) else {
             return Ok(());
         };
-        let paths: Vec<String> = self
-            .filed(item)
-            .await?
-            .into_iter()
-            .flat_map(|file| file.sidecars.into_iter().map(|one| one.path))
-            .collect();
+        let mut paths = Vec::new();
+        for file in self.filed(item).await? {
+            paths.extend(
+                self.placements(&file)
+                    .await?
+                    .into_iter()
+                    .map(|one| one.file),
+            );
+        }
         if paths.is_empty() {
             Ok(())
         } else {
