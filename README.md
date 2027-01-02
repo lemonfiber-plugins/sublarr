@@ -43,6 +43,15 @@ it a while and answers a language still being searched for as unfound, saying so
 flagged subtitle is kept from Sublarr, moved to its trash, and fetched again once
 Sublarr lists its language as missing.
 
+What the adapter removes, for a flag or for a title the curator no longer holds, is only
+what Sublarr's history says it fetched from a provider for that video, under the name Sublarr
+gives it, and only while the file is as Sublarr left it: last written no later than the
+history says it was fetched, and at most half a minute before. A subtitle a person put beside
+the media or uploaded through Sublarr, one changed since, by a person or by Sublarr itself,
+and any file the history does not mention stay where they are, and none of them is answered
+as placed. What it removes goes to Sublarr's trash, which Sublarr empties after 30 days
+unless told otherwise.
+
 ## What is here
 
 | Path | What it is |

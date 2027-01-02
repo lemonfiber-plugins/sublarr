@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use lemonfiber_fixtures::http::Answer;
 use lemonfiber_ports::http::Method;
 use lemonfiber_ports::media::Kind;
@@ -5,9 +7,9 @@ use lemonfiber_ports::service::{CuratorId, EpisodeNumbers, SubtitlePlacement, Su
 use serde_json::json;
 
 use super::super::testing::{answering, json, posted, refusal, sent, status};
-use super::{episode_numbers, placement, source, Download, Filed, Keyed, Sidecar};
+use super::{episode_numbers, source, Download, Filed, Keyed, Sidecar, RECORDED_WITHIN};
 
-const FILM: &str = r#"{"subtitles":[{"path":"/data/movies/Film/Film.en.srt","language":"en","format":"srt"},{"path":"/data/movies/Film/Film.en-de.combined.ass","language":"en-de","format":"ass","combined":true},{"path":"/data/movies/Film/Film.eng.srt","language":"eng","format":"srt"}],"video_path":"/data/movies/Film/Film.mkv"}"#;
+const FILM: &str = r#"{"subtitles":[{"path":"/data/movies/Film/Film.en.srt","language":"en","format":"srt","modified_at":1772359200.4},{"path":"/data/movies/Film/Film.en-de.combined.ass","language":"en-de","format":"ass","combined":true},{"path":"/data/movies/Film/Film.eng.srt","language":"eng","format":"srt"}],"video_path":"/data/movies/Film/Film.mkv"}"#;
 
 const SERIES: &str = r#"{"id":7,"episodes":[{"id":71,"season":1,"episode":1,"has_file":true,"file_path":"/data/tv/Show/S01E01.mkv"},{"id":72,"season":1,"episode":2,"has_file":true,"file_path":"/data/tv/Show/S01E02.mkv"},{"id":73,"season":1,"episode":3,"has_file":false,"file_path":""}]}"#;
 
@@ -29,11 +31,18 @@ fn show(episode: Option<(u32, u32)>) -> Keyed {
     }
 }
 
+const VIDEO: &str = "/data/movies/Film/Film.mkv";
+
+/// 2026-03-01T10:00:00Z, when each file of the tests was last written.
+const WRITTEN: f64 = 1_772_359_200.4;
+
 fn sidecar(path: &str, language: &str, format: &str) -> Sidecar {
     Sidecar {
         path: path.to_owned(),
         language: language.to_owned(),
         format: format.to_owned(),
+        modifier: None,
+        modified_at: Some(WRITTEN),
     }
 }
 
@@ -43,7 +52,20 @@ fn download(provider: &str, language: &str, format: &str) -> Download {
         subtitle_id: format!("{provider}-1"),
         language: language.to_owned(),
         format: format.to_owned(),
-        file_path: "/data/movies/Film/Film.mkv".to_owned(),
+        file_path: VIDEO.to_owned(),
+        source: "provider".to_owned(),
+        subtitle_type: None,
+        downloaded_at: "2026-03-01T10:00:01.25+00:00".to_owned(),
+    }
+}
+
+fn film(sidecars: Vec<Sidecar>) -> Filed {
+    Filed {
+        which: Kind::Movies,
+        id: 3,
+        episode: None,
+        video: VIDEO.to_owned(),
+        sidecars,
     }
 }
 
@@ -166,29 +188,89 @@ fn a_placement_names_the_provider_of_the_latest_download_in_its_language_and_for
         download("subdl", "nl", "srt"),
         download("jimaku", "en", "ass"),
         download("podnapisi", "en", "srt"),
-        download("gestdown", "en", ""),
+        download("gestdown", "en", "srt"),
     ];
-    let srt = sidecar("/data/movies/Film/Film.en.srt", "en", "srt");
+    let path = "/data/movies/Film/Film.en.srt";
     assert_eq!(
-        placement(&srt, &history),
-        SubtitlePlacement {
+        film(vec![
+            sidecar(path, "en", "srt"),
+            sidecar("/data/movies/Film/Film.en.vtt", "en", "vtt"),
+            sidecar("/data/movies/Film/Film.de.srt", "de", "srt"),
+        ])
+        .placed(&history),
+        [SubtitlePlacement {
             language: "en".to_owned(),
             provider: "podnapisi".to_owned(),
-            file: "/data/movies/Film/Film.en.srt".to_owned(),
-        }
+            file: path.to_owned(),
+        }]
     );
-    let unformatted = sidecar("/data/movies/Film/Film.en.sub", "en", "");
-    assert_eq!(
-        source(&unformatted, &history).map(|one| one.provider_name.as_str()),
-        Some("jimaku")
-    );
-    let vtt = sidecar("/data/movies/Film/Film.en.vtt", "en", "vtt");
-    assert_eq!(
-        source(&vtt, &history).map(|one| one.provider_name.as_str()),
-        Some("gestdown")
-    );
-    let unknown = sidecar("/data/movies/Film/Film.de.srt", "de", "srt");
-    assert_eq!(placement(&unknown, &history).provider, "");
+}
+
+#[test]
+fn a_file_sublarr_did_not_fetch_or_no_longer_finds_as_it_left_it_is_not_one_it_placed() {
+    let placed = sidecar("/data/movies/Film/Film.en.srt", "en", "srt");
+    let came = download("subdl", "en", "srt");
+    assert!(source(VIDEO, &placed, std::slice::from_ref(&came)).is_some());
+    let elsewhere = [
+        Download {
+            source: "manual".to_owned(),
+            ..came.clone()
+        },
+        Download {
+            file_path: "/data/movies/Film 2/Film.mkv".to_owned(),
+            ..came.clone()
+        },
+        Download {
+            subtitle_type: Some("forced".to_owned()),
+            ..came.clone()
+        },
+        Download {
+            downloaded_at: String::new(),
+            ..came.clone()
+        },
+    ];
+    for one in elsewhere {
+        assert!(source(VIDEO, &placed, &[one]).is_none());
+    }
+    let uploaded_since = [
+        Download {
+            source: "manual".to_owned(),
+            ..came.clone()
+        },
+        came.clone(),
+    ];
+    assert!(source(VIDEO, &placed, &uploaded_since).is_none());
+    let apart = Duration::from_secs(RECORDED_WITHIN + 2).as_secs_f64();
+    for modified_at in [Some(WRITTEN + 2.0), Some(WRITTEN - apart), Some(-1.0), None] {
+        let changed = Sidecar {
+            modified_at,
+            ..placed.clone()
+        };
+        assert!(source(VIDEO, &changed, std::slice::from_ref(&came)).is_none());
+    }
+}
+
+#[test]
+fn a_file_under_a_name_sublarr_does_not_give_is_not_one_it_placed() {
+    let full = download("subdl", "en", "srt");
+    let forced = Download {
+        subtitle_type: Some("forced".to_owned()),
+        ..full.clone()
+    };
+    for (name, modifier, came, placed) in [
+        ("Film.en.srt", None, &full, true),
+        ("Film.EN.srt", None, &full, false),
+        ("Film.en.SRT", None, &full, false),
+        ("Film.en.forced.srt", Some("forced"), &forced, true),
+        ("Film.en.hi.forced.srt", Some("forced"), &forced, false),
+    ] {
+        let beside = Sidecar {
+            modifier: modifier.map(str::to_owned),
+            ..sidecar(&format!("/data/movies/Film/{name}"), "en", "srt")
+        };
+        let found = source(VIDEO, &beside, std::slice::from_ref(came));
+        assert_eq!(found.is_some(), placed, "{name}");
+    }
 }
 
 #[tokio::test]
@@ -220,15 +302,8 @@ async fn the_history_of_a_file_is_searched_for_by_its_video_the_latest_first() {
 #[tokio::test]
 async fn a_file_with_nothing_beside_it_has_no_placements_and_asks_nothing() {
     let (sublarr, http) = answering(vec![]);
-    let bare = Filed {
-        which: Kind::Movies,
-        id: 3,
-        episode: None,
-        video: "/data/movies/Film/Film.mkv".to_owned(),
-        sidecars: Vec::new(),
-    };
     assert!(sublarr
-        .placements(&bare)
+        .placements(&film(Vec::new()))
         .await
         .is_ok_and(|placed| placed.is_empty()));
     assert!(http.requests().is_empty());
@@ -281,8 +356,6 @@ fn a_scan_of_an_episode_is_of_its_series_and_of_a_film_of_every_film() {
     };
     assert_eq!(file(Kind::Tv).scope(), json!({ "series_id": 7 }));
     assert_eq!(file(Kind::Movies).scope(), json!({}));
-    assert!(file(Kind::Tv).placed_in("en").is_some());
-    assert!(file(Kind::Tv).placed_in("nl").is_none());
 }
 
 #[test]

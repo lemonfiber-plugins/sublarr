@@ -11,9 +11,10 @@
 
 requirement = [
   { id = "ARCH-R482", state = "partial" },
-  { id = "ARCH-R483", state = "partial" },
+  { id = "ARCH-R483", state = "done", evidence = ["src/sublarr/library.rs::pub fn source", "src/sublarr/finding/tests.rs::a_fetch_searches_each_language_missing_and_answers_what_it_placed_and_did_not", "src/sublarr/finding/tests.rs::what_is_missing_is_each_title_and_episode_with_the_languages_it_lacks", "src/sublarr/finding/tests.rs::what_was_placed_is_each_subtitle_beside_the_title_with_its_provider", "src/sublarr/finding/tests.rs::a_flagged_subtitle_is_kept_from_sublarr_removed_and_its_language_fetched_again", "src/sublarr/finding/tests.rs::a_file_a_person_put_there_or_changed_since_is_neither_placed_forgotten_nor_flagged", "src/sublarr/library/tests.rs::a_file_sublarr_did_not_fetch_or_no_longer_finds_as_it_left_it_is_not_one_it_placed", "src/sublarr/library/tests.rs::a_file_under_a_name_sublarr_does_not_give_is_not_one_it_placed"] },
   { id = "ARCH-R489", state = "partial" },
   { id = "ARCH-R494", state = "partial" },
   { id = "ARCH-R988", state = "partial", evidence = ["tests/conformance.rs::every_case_the_manifest_declares_passes_the_judge_the_core_reads_recordings_with", "tests/conformance.rs::the_adapter_says_it_speaks_each_contract_exactly_as_the_manifest_names_it"] },
   { id = "F14-R31", state = "partial" },
+  { id = "H4-R13", state = "done", evidence = ["src/sublarr/finding/tests.rs::forgetting_a_title_moves_every_subtitle_placed_for_it_to_the_trash", "src/sublarr/finding/tests.rs::a_file_a_person_put_there_or_changed_since_is_neither_placed_forgotten_nor_flagged", "src/sublarr/finding/tests.rs::a_title_whose_every_subtitle_a_person_put_there_is_forgotten_removing_nothing"] },
 ]

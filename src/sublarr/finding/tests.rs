@@ -1,4 +1,6 @@
-use lemonfiber_fixtures::http::Answer;
+use std::sync::Arc;
+
+use lemonfiber_fixtures::http::{Answer, Fake};
 use lemonfiber_ports::http::Method;
 use lemonfiber_ports::media::Kind;
 use lemonfiber_ports::service::{
@@ -12,12 +14,13 @@ use super::super::testing::{
     answering, answering_at, json, posted, refusal, sent, status, PATIENT,
 };
 use super::HOUSEHOLD;
+use crate::sublarr::Sublarr;
 
 const FILM_BARE: &str = r#"{"subtitles":[],"video_path":"/data/movies/Film/Film.mkv"}"#;
 
-const FILM_EN: &str = r#"{"subtitles":[{"path":"/data/movies/Film/Film.en.srt","language":"en","format":"srt"}],"video_path":"/data/movies/Film/Film.mkv"}"#;
+const FILM_EN: &str = r#"{"subtitles":[{"path":"/data/movies/Film/Film.en.srt","language":"en","format":"srt","modified_at":1772359200.4}],"video_path":"/data/movies/Film/Film.mkv"}"#;
 
-const HISTORY: &str = r#"{"data":[{"provider_name":"subdl","subtitle_id":"9","language":"en","format":"srt","file_path":"/data/movies/Film/Film.mkv"}]}"#;
+const HISTORY: &str = r#"{"data":[{"provider_name":"subdl","subtitle_id":"9","language":"en","format":"srt","file_path":"/data/movies/Film/Film.mkv","source":"provider","downloaded_at":"2026-03-01T10:00:01+00:00"}]}"#;
 
 const FILM_ROW_EN: &str =
     r#"{"id":21,"radarr_movie_id":3,"status":"wanted","target_language":"en","search_count":0}"#;
@@ -662,9 +665,10 @@ async fn a_flag_of_a_subtitle_the_title_does_not_hold_or_sublarr_did_not_downloa
 }
 
 #[tokio::test]
-async fn forgetting_a_title_moves_every_subtitle_beside_it_to_the_trash() {
+async fn forgetting_a_title_moves_every_subtitle_placed_for_it_to_the_trash() {
     let (sublarr, http) = answering(vec![
         (Method::Get, "/library/movies/3/subtitles", json(FILM_EN)),
+        (Method::Get, "/api/v1/history", json(HISTORY)),
         (
             Method::Delete,
             "/api/v1/library/subtitles",
@@ -686,6 +690,146 @@ async fn forgetting_a_title_moves_every_subtitle_beside_it_to_the_trash() {
         .requests()
         .iter()
         .any(|one| one.method == Method::Delete));
+}
+
+const FILM_ALSO_BY_HAND: &str = r#"{"subtitles":[
+    {"path":"/data/movies/Film/Film.en.srt","language":"en","format":"srt","modified_at":1772359200.4},
+    {"path":"/data/movies/Film/Film.nl.srt","language":"nl","format":"srt","modified_at":1772359200.4},
+    {"path":"/data/movies/Film/Film.fr.srt","language":"fr","format":"srt","modified_at":1772369200.4}
+],"video_path":"/data/movies/Film/Film.mkv"}"#;
+
+const HISTORY_OF_TWO: &str = r#"{"data":[
+    {"provider_name":"subdl","subtitle_id":"9","language":"en","format":"srt","file_path":"/data/movies/Film/Film.mkv","source":"provider","downloaded_at":"2026-03-01T10:00:01+00:00"},
+    {"provider_name":"subdl","subtitle_id":"8","language":"fr","format":"srt","file_path":"/data/movies/Film/Film.mkv","source":"provider","downloaded_at":"2026-03-01T10:00:01+00:00"}
+]}"#;
+
+#[tokio::test]
+async fn a_file_a_person_put_there_or_changed_since_is_neither_placed_forgotten_nor_flagged() {
+    let beside = || {
+        answering(vec![
+            (
+                Method::Get,
+                "/library/movies/3/subtitles",
+                json(FILM_ALSO_BY_HAND),
+            ),
+            (Method::Get, "/api/v1/history", json(HISTORY_OF_TWO)),
+            (
+                Method::Delete,
+                "/api/v1/library/subtitles",
+                json(r#"{"failed":[]}"#),
+            ),
+        ])
+    };
+    let (sublarr, http) = beside();
+    assert_eq!(sublarr.placed(film()).await.ok(), Some(vec![english()]));
+    assert!(sublarr.forget(film()).await.is_ok());
+    assert_eq!(
+        posted(&http, Method::Delete, "/library/subtitles"),
+        Some(json!({ "paths": ["/data/movies/Film/Film.en.srt"], "blacklist": false }))
+    );
+    for language in ["nl", "fr"] {
+        let (sublarr, http) = beside();
+        let mut flag = flagged(&format!("/data/movies/Film/Film.{language}.srt"));
+        flag.placement.language = language.to_owned();
+        assert_eq!(
+            refusal(sublarr.flag(&flag).await),
+            Some("the subtitle finder keeps no record of where that subtitle came from".to_owned())
+        );
+        assert!(http.requests().iter().all(|one| one.method == Method::Get));
+    }
+}
+
+#[tokio::test]
+async fn a_title_whose_every_subtitle_a_person_put_there_is_forgotten_removing_nothing() {
+    let (sublarr, http) = answering(vec![
+        (Method::Get, "/library/movies/3/subtitles", json(FILM_EN)),
+        (Method::Get, "/api/v1/history", json(r#"{"data":[]}"#)),
+    ]);
+    assert!(sublarr.forget(film()).await.is_ok());
+    assert!(http.requests().iter().all(|one| one.method == Method::Get));
+}
+
+const BOTH_EPISODES: &str = r#"{"subtitles":{
+    "71":[{"path":"/data/tv/Show/S01E01.en.srt","language":"en","format":"srt","modified_at":1772359200.4}],
+    "72":[{"path":"/data/tv/Show/S01E02.en.srt","language":"en","format":"srt","modified_at":1772359200.4}]
+}}"#;
+
+const HISTORY_OF_BOTH: &str = r#"{"data":[
+    {"provider_name":"subdl","subtitle_id":"1","language":"en","format":"srt","file_path":"/data/tv/Show/S01E01.mkv","source":"provider","downloaded_at":"2026-03-01T10:00:01+00:00"},
+    {"provider_name":"subdl","subtitle_id":"2","language":"en","format":"srt","file_path":"/data/tv/Show/S01E02.mkv","source":"provider","downloaded_at":"2026-03-01T10:00:01+00:00"}
+]}"#;
+
+const ROWS_OF_BOTH: [&str; 2] = [
+    r#"{"id":41,"sonarr_series_id":7,"season_episode":"S01E01","status":"wanted","target_language":"en","search_count":0}"#,
+    r#"{"id":42,"sonarr_series_id":7,"season_episode":"S01E02","status":"wanted","target_language":"en","search_count":0}"#,
+];
+
+fn both_episodes() -> (Sublarr, Arc<Fake>) {
+    answering(vec![
+        household(),
+        (
+            Method::Get,
+            "/library/series/7/subtitles",
+            json(BOTH_EPISODES),
+        ),
+        (Method::Get, "/library/series/7", json(SERIES)),
+        (Method::Get, "/api/v1/history", json(HISTORY_OF_BOTH)),
+        (Method::Get, "/api/v1/wanted", rows(&ROWS_OF_BOTH)),
+        (Method::Post, "/api/v1/blacklist", json("{}")),
+        (Method::Post, "/api/v1/wanted/refresh", status(202)),
+        (Method::Post, "/process", status(202)),
+        (
+            Method::Delete,
+            "/api/v1/library/subtitles",
+            json(r#"{"failed":[]}"#),
+        ),
+    ])
+}
+
+#[tokio::test]
+async fn an_item_naming_one_episode_acts_on_that_episode_alone() {
+    let second = SubtitledItem {
+        episode: Some(EpisodeNumbers {
+            season: 1,
+            number: 2,
+        }),
+        ..show()
+    };
+    let its_own = SubtitlePlacement {
+        file: "/data/tv/Show/S01E02.en.srt".to_owned(),
+        ..english()
+    };
+    let removed = Some(json!({ "paths": ["/data/tv/Show/S01E02.en.srt"], "blacklist": false }));
+
+    let (sublarr, http) = both_episodes();
+    assert_eq!(
+        sublarr.placed(second.clone()).await.ok(),
+        Some(vec![its_own.clone()])
+    );
+    assert!(sublarr.forget(second.clone()).await.is_ok());
+    assert_eq!(
+        posted(&http, Method::Delete, "/library/subtitles"),
+        removed.clone()
+    );
+
+    let (sublarr, http) = both_episodes();
+    assert!(sublarr.fetch(second.clone()).await.is_ok());
+    assert!(http.asked_for("/api/v1/wanted/42/process"));
+    assert!(!http.asked_for("/api/v1/wanted/41/process"));
+
+    let (sublarr, http) = both_episodes();
+    let flag = SubtitleFlag {
+        item: second,
+        placement: its_own,
+    };
+    assert!(sublarr.flag(&flag).await.is_ok());
+    assert_eq!(
+        posted(&http, Method::Post, "/blacklist").and_then(|kept| kept.get("file_path").cloned()),
+        Some(json!("/data/tv/Show/S01E02.mkv"))
+    );
+    assert_eq!(posted(&http, Method::Delete, "/library/subtitles"), removed);
+    assert!(http.asked_for("/api/v1/wanted/42/process"));
+    assert!(!http.asked_for("/api/v1/wanted/41/process"));
 }
 
 #[tokio::test]
